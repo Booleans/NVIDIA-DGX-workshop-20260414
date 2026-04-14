@@ -1,0 +1,7 @@
+{
+  "total_gpus": 4960,
+  "total_clusters": 50,
+  "avg_gpu_utilization": 62.4,
+  "unresolved_critical_events": 47,
+  "mean_time_to_resolve_min": 142.7
+}

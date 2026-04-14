@@ -1,0 +1,6 @@
+[
+  {"ticket_id": "TKT-0001", "gpu_id": "cls-005-node-02-gpu-03", "cluster_id": "cls-005", "priority": "high", "description": "Persistent thermal throttling with low utilization — investigate cooling system", "assigned_to": "ops-team-alpha", "status": "open", "created_at": "2026-03-03T14:30:00", "resolved_at": null},
+  {"ticket_id": "TKT-0002", "gpu_id": "cls-044-node-12-gpu-06", "cluster_id": "cls-044", "priority": "critical", "description": "4 anomaly flags triggered — all indicators degraded, recommend immediate replacement", "assigned_to": "ops-team-beta", "status": "open", "created_at": "2026-03-03T12:45:00", "resolved_at": null},
+  {"ticket_id": "TKT-0003", "gpu_id": "cls-012-node-07-gpu-01", "cluster_id": "cls-012", "priority": "high", "description": "Double-bit ECC errors detected with high memory wear — schedule memory diagnostic", "assigned_to": "ops-team-alpha", "status": "in_progress", "created_at": "2026-03-03T10:15:00", "resolved_at": null},
+  {"ticket_id": "TKT-0004", "gpu_id": "cls-009-node-01-gpu-00", "cluster_id": "cls-009", "priority": "critical", "description": "GPU fallen off bus — PCIe link failure confirmed, node taken offline", "assigned_to": "ops-team-gamma", "status": "resolved", "created_at": "2026-03-02T20:00:00", "resolved_at": "2026-03-02T23:15:00"}
+]

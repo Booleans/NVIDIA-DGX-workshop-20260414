@@ -1,0 +1,103 @@
+{
+  "title": "DGX GPU Fleet Health & Analytics",
+  "description": "Ask natural-language questions about GPU fleet health, utilization, job performance, and operational events across AWS, Azure, GCP, and Oracle cloud environments. This room covers telemetry from ~500 GPUs across 50 clusters, health events, and ML job execution data for the DGX Cloud fleet.",
+  "warehouse_id": "e9b34f7a2e4b0561",
+  "space_id": "01f136cdfef3152c8228391593b81e23",
+
+  "table_identifiers": [
+    "anicholls.dgx.cluster_inventory",
+    "anicholls.dgx.gpu_telemetry",
+    "anicholls.dgx.gpu_health_events",
+    "anicholls.dgx.job_runs"
+  ],
+
+  "instructions": "## Business Context\nThis Genie room serves the DGX Cloud fleet operations team. The fleet consists of ~500 GPUs across 50 clusters spanning four cloud providers (AWS, Azure, GCP, Oracle). Users ask about GPU health, utilization trends, hardware failures, job performance, and cost allocation.\n\n## Table Descriptions\n\n### cluster_inventory (50 rows)\nOne row per cluster. Contains cloud provider, region, GPU model (A100/H100/H200/B200), node count, GPU count per node, customer assignment, and provisioning date. This is the dimension table — join it to the other three tables on `cluster_id`.\n\n### gpu_telemetry (~2.2M rows)\nPer-GPU readings collected every 1 minute over 3 days (March 1–3, 2026). Columns include gpu_utilization_pct, memory_utilization_pct, temperature_celsius, power_draw_watts, fan_speed_rpm, clock_speed_mhz, memory_clock_mhz, pcie_throughput_gbps, ecc_errors_single_bit, ecc_errors_double_bit, and xid_error_code. About 0.5% of rows have NULLs in utilization, temperature, or power columns (sensor gaps). About 0.1% have out-of-range temperature values (sensor glitches like -40, 150, 200, 999) — filter these with `temperature_celsius BETWEEN -10 AND 100` when computing averages. About 0.2% of rows are duplicates. About 0.1% of rows have non-NULL xid_error_code values — common XID codes include 13, 31, 43, 45, 48, 61, 62, 63, 64, 74, 79, and 119.\n\n### gpu_health_events (5,000 rows)\nOne row per health event (thermal_throttle, ecc_error, gpu_fallen_off_bus, nvlink_error, driver_crash). Includes severity (info/warning/critical), resolved_at (NULL if unresolved — about 20% are unresolved), and root_cause (NULL in about 30% of events). Event distribution: ~35% thermal_throttle, ~30% ecc_error, ~20% nvlink_error, ~5% gpu_fallen_off_bus, ~10% driver_crash.\n\n### job_runs (10,000 rows)\nOne row per ML job execution. Includes framework (PyTorch ~60%, JAX ~20%, TensorFlow ~15%, DeepSpeed ~5%), job_type (training/inference/fine-tuning), gpu_hours_consumed, peak_gpu_utilization, and status (completed ~82%, failed ~12%, killed ~6%). Failed jobs tend to have lower peak utilization.\n\n## Terminology\n- \"Fleet\" or \"fleet-wide\" means all clusters and GPUs combined.\n- \"Utilization\" without qualification means gpu_utilization_pct.\n- \"Memory utilization\" means memory_utilization_pct, NOT memory_used_bytes.\n- \"Temperature\" means temperature_celsius.\n- \"Power\" or \"power draw\" means power_draw_watts.\n- \"ECC errors\" without qualification means the sum of single-bit and double-bit: ecc_errors_single_bit + ecc_errors_double_bit.\n- \"XID errors\" means rows where xid_error_code IS NOT NULL.\n- \"Unhealthy\" GPU means one with double-bit ECC errors, frequent XID errors, or unresolved critical events.\n- \"Idle\" GPU means gpu_utilization_pct < 5.\n- \"Saturated\" GPU means gpu_utilization_pct > 95.\n- \"MTTR\" means Mean Time to Resolution — the average of (resolved_at - timestamp) for resolved events.\n- \"Uptime\" in a jobs context means the percentage of jobs with status = 'completed'.\n\n## Join Relationships\n- cluster_inventory.cluster_id = gpu_telemetry.cluster_id\n- cluster_inventory.cluster_id = gpu_health_events.cluster_id\n- cluster_inventory.cluster_id = job_runs.cluster_id\n- gpu_telemetry.gpu_id = gpu_health_events.gpu_id (when correlating telemetry with events for a specific GPU)\n\n## Formatting Preferences\n- Round percentages to 2 decimal places.\n- Round temperatures to 1 decimal place.\n- Round cost estimates to 2 decimal places.\n- Format timestamps as 'yyyy-MM-dd HH:mm' when displaying.\n- All timestamps are in UTC.\n- Use LIMIT 20 by default unless the user asks for more rows.\n- When asked for \"top\" or \"worst\" without a number, return 10.\n- Sort results in a meaningful order (descending for \"top\"/\"worst\", ascending for \"best\"/\"lowest\").\n\n## Cost Estimation\nWhen users ask about cost, estimate GPU-hour costs as: A100 = $2.50/GPU-hr, H100 = $4.00/GPU-hr, H200 = $5.50/GPU-hr, B200 = $7.00/GPU-hr. Join job_runs to cluster_inventory to get gpu_model, then multiply gpu_hours_consumed by the rate.\n\n## Common Aggregation Patterns\n- For fleet-wide averages, always filter out NULL and out-of-range sensor values first.\n- For time-based trends, truncate timestamps to hour using date_trunc('hour', timestamp).\n- For \"by cloud\" analysis, group by cloud_provider.\n- For \"by GPU model\" analysis, group by gpu_model from cluster_inventory (join required).\n- For reliability scoring, weight double-bit ECC errors more heavily than single-bit.\n\n## Edge Cases\n- If asked about a specific cluster that doesn't exist, say so rather than returning empty results.\n- If the time range requested is outside March 1-3, 2026, note that telemetry data only covers this period.\n- If asked about a GPU model not in the fleet (e.g., L40), note that the fleet only has A100, H100, H200, and B200.",
+
+  "curated_questions": [
+    "What is the average GPU utilization by cloud provider?",
+    "Which GPUs had double-bit ECC errors in the last 24 hours?",
+    "Show me the top 10 hottest GPUs by average temperature",
+    "What is the job success rate by framework?",
+    "How many critical health events are still unresolved?",
+    "Which clusters have the most XID errors?",
+    "What is the estimated cost per customer this month?",
+    "Compare average utilization between H100 and B200 GPUs by hour",
+    "What is the mean time to resolution for each event type?",
+    "Show me GPUs that are idle (under 5% utilization) but drawing high power",
+    "Which cloud provider has the best GPU reliability?",
+    "How does temperature correlate with utilization across GPU models?"
+  ],
+
+  "sql_expressions": [
+    {
+      "name": "reliability_score",
+      "description": "GPU reliability score (0-100) based on weighted event and error metrics. Higher is better. Penalizes critical events (-10), warnings (-3), unresolved events (-5), double-bit ECC (-15), and XID errors (-2).",
+      "expression": "GREATEST(100 - (critical_events * 10) - (warning_events * 3) - (unresolved_events * 5) - (total_ecc_double * 15) - (total_xid_errors * 2), 0)"
+    },
+    {
+      "name": "estimated_cost_usd",
+      "description": "Estimated cost in USD for GPU hours consumed, based on GPU model pricing (A100=$2.50, H100=$4.00, H200=$5.50, B200=$7.00 per GPU-hour).",
+      "expression": "ROUND(gpu_hours_consumed * CASE WHEN gpu_model = 'A100' THEN 2.50 WHEN gpu_model = 'H100' THEN 4.00 WHEN gpu_model = 'H200' THEN 5.50 WHEN gpu_model = 'B200' THEN 7.00 ELSE 3.00 END, 2)"
+    },
+    {
+      "name": "utilization_tier",
+      "description": "Categorizes GPU utilization into tiers: Idle (<5%), Low (5-30%), Medium (30-70%), High (70-95%), Saturated (>95%).",
+      "expression": "CASE WHEN gpu_utilization_pct < 5 THEN 'Idle' WHEN gpu_utilization_pct < 30 THEN 'Low' WHEN gpu_utilization_pct < 70 THEN 'Medium' WHEN gpu_utilization_pct < 95 THEN 'High' ELSE 'Saturated' END"
+    },
+    {
+      "name": "time_to_resolve_min",
+      "description": "Time between event creation and resolution in minutes. NULL for unresolved events.",
+      "expression": "ROUND((unix_timestamp(resolved_at) - unix_timestamp(timestamp)) / 60, 2)"
+    },
+    {
+      "name": "is_sensor_valid",
+      "description": "Boolean filter for valid telemetry readings — excludes NULL and out-of-range sensor glitches.",
+      "expression": "gpu_utilization_pct IS NOT NULL AND temperature_celsius IS NOT NULL AND temperature_celsius BETWEEN -10 AND 100 AND power_draw_watts IS NOT NULL"
+    },
+    {
+      "name": "job_duration_hrs",
+      "description": "Job duration in hours, computed from start_time and end_time.",
+      "expression": "ROUND((unix_timestamp(end_time) - unix_timestamp(start_time)) / 3600, 2)"
+    },
+    {
+      "name": "total_fleet_gpus",
+      "description": "Total GPU count for a cluster: gpu_count_per_node * node_count.",
+      "expression": "gpu_count_per_node * node_count"
+    }
+  ],
+
+  "example_sql_queries": [
+    {
+      "question": "What is the average GPU utilization by cloud provider?",
+      "sql": "SELECT\n  c.cloud_provider,\n  ROUND(AVG(t.gpu_utilization_pct), 2) AS avg_utilization,\n  ROUND(AVG(t.memory_utilization_pct), 2) AS avg_memory_util,\n  COUNT(*) AS reading_count\nFROM anicholls.dgx.gpu_telemetry t\nJOIN anicholls.dgx.cluster_inventory c ON t.cluster_id = c.cluster_id\nWHERE t.gpu_utilization_pct IS NOT NULL\nGROUP BY c.cloud_provider\nORDER BY avg_utilization DESC"
+    },
+    {
+      "question": "Which GPUs had the most XID errors?",
+      "sql": "SELECT\n  t.gpu_id,\n  t.cluster_id,\n  c.gpu_model,\n  c.cloud_provider,\n  COUNT(*) AS xid_error_count,\n  COLLECT_SET(t.xid_error_code) AS xid_codes_seen\nFROM anicholls.dgx.gpu_telemetry t\nJOIN anicholls.dgx.cluster_inventory c ON t.cluster_id = c.cluster_id\nWHERE t.xid_error_code IS NOT NULL\nGROUP BY t.gpu_id, t.cluster_id, c.gpu_model, c.cloud_provider\nORDER BY xid_error_count DESC\nLIMIT 10"
+    },
+    {
+      "question": "What is the mean time to resolution by event type and severity?",
+      "sql": "SELECT\n  event_type,\n  severity,\n  COUNT(*) AS total_events,\n  SUM(CASE WHEN resolved_at IS NOT NULL THEN 1 ELSE 0 END) AS resolved_count,\n  ROUND(AVG(CASE WHEN resolved_at IS NOT NULL THEN (unix_timestamp(resolved_at) - unix_timestamp(timestamp)) / 60 END), 2) AS avg_mttr_min,\n  ROUND(PERCENTILE_APPROX(CASE WHEN resolved_at IS NOT NULL THEN (unix_timestamp(resolved_at) - unix_timestamp(timestamp)) / 60 END, 0.5), 2) AS median_mttr_min\nFROM anicholls.dgx.gpu_health_events\nGROUP BY event_type, severity\nORDER BY event_type, severity"
+    },
+    {
+      "question": "What is the estimated cost per customer?",
+      "sql": "SELECT\n  c.customer_id,\n  c.gpu_model,\n  c.cloud_provider,\n  COUNT(*) AS total_jobs,\n  ROUND(SUM(j.gpu_hours_consumed), 2) AS total_gpu_hours,\n  ROUND(SUM(j.gpu_hours_consumed * CASE\n    WHEN c.gpu_model = 'A100' THEN 2.50\n    WHEN c.gpu_model = 'H100' THEN 4.00\n    WHEN c.gpu_model = 'H200' THEN 5.50\n    WHEN c.gpu_model = 'B200' THEN 7.00\n    ELSE 3.00\n  END), 2) AS estimated_cost_usd\nFROM anicholls.dgx.job_runs j\nJOIN anicholls.dgx.cluster_inventory c ON j.cluster_id = c.cluster_id\nGROUP BY c.customer_id, c.gpu_model, c.cloud_provider\nORDER BY estimated_cost_usd DESC\nLIMIT 20"
+    },
+    {
+      "question": "Show hourly temperature and utilization trends for the fleet",
+      "sql": "SELECT\n  date_trunc('hour', timestamp) AS hour,\n  ROUND(AVG(gpu_utilization_pct), 2) AS avg_utilization,\n  ROUND(AVG(temperature_celsius), 1) AS avg_temp_c,\n  ROUND(MAX(temperature_celsius), 1) AS max_temp_c,\n  ROUND(AVG(power_draw_watts), 2) AS avg_power_watts,\n  COUNT(*) AS readings\nFROM anicholls.dgx.gpu_telemetry\nWHERE temperature_celsius BETWEEN -10 AND 100\n  AND gpu_utilization_pct IS NOT NULL\nGROUP BY 1\nORDER BY 1"
+    },
+    {
+      "question": "Compare job success rates and GPU efficiency across frameworks",
+      "sql": "SELECT\n  j.framework,\n  j.job_type,\n  COUNT(*) AS total_jobs,\n  ROUND(SUM(CASE WHEN j.status = 'completed' THEN 1 ELSE 0 END) / COUNT(*) * 100, 2) AS success_rate_pct,\n  ROUND(AVG(j.gpu_hours_consumed), 2) AS avg_gpu_hours,\n  ROUND(AVG(j.peak_gpu_utilization), 2) AS avg_peak_util,\n  ROUND(AVG((unix_timestamp(j.end_time) - unix_timestamp(j.start_time)) / 3600), 2) AS avg_duration_hrs\nFROM anicholls.dgx.job_runs j\nGROUP BY j.framework, j.job_type\nORDER BY j.framework, j.job_type"
+    },
+    {
+      "question": "Which clusters have unresolved critical events?",
+      "sql": "SELECT\n  e.cluster_id,\n  c.cloud_provider,\n  c.gpu_model,\n  c.region,\n  e.event_type,\n  COUNT(*) AS unresolved_critical_count,\n  MIN(e.timestamp) AS oldest_unresolved\nFROM anicholls.dgx.gpu_health_events e\nJOIN anicholls.dgx.cluster_inventory c ON e.cluster_id = c.cluster_id\nWHERE e.severity = 'critical'\n  AND e.resolved_at IS NULL\nGROUP BY e.cluster_id, c.cloud_provider, c.gpu_model, c.region, e.event_type\nORDER BY unresolved_critical_count DESC"
+    },
+    {
+      "question": "Find GPUs that are idle but consuming significant power",
+      "sql": "WITH gpu_avg AS (\n  SELECT\n    gpu_id,\n    cluster_id,\n    ROUND(AVG(gpu_utilization_pct), 2) AS avg_util,\n    ROUND(AVG(power_draw_watts), 2) AS avg_power,\n    ROUND(AVG(temperature_celsius), 1) AS avg_temp\n  FROM anicholls.dgx.gpu_telemetry\n  WHERE gpu_utilization_pct IS NOT NULL\n    AND power_draw_watts IS NOT NULL\n    AND temperature_celsius BETWEEN -10 AND 100\n  GROUP BY gpu_id, cluster_id\n)\nSELECT\n  g.gpu_id,\n  g.cluster_id,\n  c.gpu_model,\n  c.cloud_provider,\n  g.avg_util,\n  g.avg_power,\n  g.avg_temp\nFROM gpu_avg g\nJOIN anicholls.dgx.cluster_inventory c ON g.cluster_id = c.cluster_id\nWHERE g.avg_util < 5\n  AND g.avg_power > 200\nORDER BY g.avg_power DESC\nLIMIT 20"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {"severity": "critical", "event_type": "thermal_throttle", "count": 87},
+  {"severity": "critical", "event_type": "ecc_error", "count": 62},
+  {"severity": "critical", "event_type": "gpu_fallen_off_bus", "count": 45},
+  {"severity": "critical", "event_type": "nvlink_error", "count": 34},
+  {"severity": "critical", "event_type": "driver_crash", "count": 28},
+  {"severity": "warning", "event_type": "thermal_throttle", "count": 612},
+  {"severity": "warning", "event_type": "ecc_error", "count": 438},
+  {"severity": "warning", "event_type": "nvlink_error", "count": 356},
+  {"severity": "warning", "event_type": "driver_crash", "count": 178},
+  {"severity": "warning", "event_type": "gpu_fallen_off_bus", "count": 89},
+  {"severity": "info", "event_type": "thermal_throttle", "count": 1051},
+  {"severity": "info", "event_type": "ecc_error", "count": 1000},
+  {"severity": "info", "event_type": "nvlink_error", "count": 610},
+  {"severity": "info", "event_type": "driver_crash", "count": 294},
+  {"severity": "info", "event_type": "gpu_fallen_off_bus", "count": 116}
+]

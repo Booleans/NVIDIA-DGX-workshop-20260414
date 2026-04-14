@@ -1,0 +1,18 @@
+[
+  {"gpu_model": "H100", "cloud_provider": "AWS", "total_gpus": 1152},
+  {"gpu_model": "H100", "cloud_provider": "Azure", "total_gpus": 576},
+  {"gpu_model": "H100", "cloud_provider": "GCP", "total_gpus": 288},
+  {"gpu_model": "H100", "cloud_provider": "Oracle", "total_gpus": 192},
+  {"gpu_model": "H200", "cloud_provider": "AWS", "total_gpus": 640},
+  {"gpu_model": "H200", "cloud_provider": "Azure", "total_gpus": 320},
+  {"gpu_model": "H200", "cloud_provider": "GCP", "total_gpus": 192},
+  {"gpu_model": "H200", "cloud_provider": "Oracle", "total_gpus": 128},
+  {"gpu_model": "A100", "cloud_provider": "AWS", "total_gpus": 384},
+  {"gpu_model": "A100", "cloud_provider": "Azure", "total_gpus": 192},
+  {"gpu_model": "A100", "cloud_provider": "GCP", "total_gpus": 96},
+  {"gpu_model": "A100", "cloud_provider": "Oracle", "total_gpus": 64},
+  {"gpu_model": "B200", "cloud_provider": "AWS", "total_gpus": 384},
+  {"gpu_model": "B200", "cloud_provider": "Azure", "total_gpus": 192},
+  {"gpu_model": "B200", "cloud_provider": "GCP", "total_gpus": 96},
+  {"gpu_model": "B200", "cloud_provider": "Oracle", "total_gpus": 64}
+]
