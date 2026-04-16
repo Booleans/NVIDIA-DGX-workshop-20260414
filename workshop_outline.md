@@ -53,15 +53,16 @@ Additional data file: `data/gpu_health_events_detailed.jsonl` — 200 health eve
 
 | # | Topic | Notebook | Duration | Key Concepts |
 |---|-------|----------|----------|-------------|
+| 6a | **Build Your First Pipeline (Hands-On Lab)** | `06a_build_your_first_pipeline.py` | 75 min | Streaming tables, materialized views, STREAM(), expectations, LEFT JOIN enrichment, gold aggregations, DABs deployment |
 | 6 | Workflow to Pipeline | `06_workflow_to_pipeline.py` | 45 min | Multi-task job vs. declarative pipeline, DABs config, when to use which |
 | 7 | Pipeline Expectations | `07_pipeline_expectations.py` | 30 min | EXPECT/DROP/FAIL in SQL and Python, grouped expectations, quarantine pattern |
 | 5 | Alerts in Workflows | `05_alerts_in_workflows.py` | 30 min | SQL alerts as job tasks, DQ/anomaly/SLA/cost alerts, notifications |
 | 8 | SDP Unit Testing | `08_sdp_unit_testing.py` | 30 min | pytest in Lakeflow Editor, isolated SparkSession, mock data, expectation verification |
 | 9 | Streaming Time Travel | `09_streaming_time_travel.py` | 25 min | Rewind API, pipeline recovery, replay, CASCADE behavior |
 
-**Dependencies:** Topic 6 references `pipelines/gpu_fleet_pipeline_sql.sql` and `pipelines/gpu_fleet_pipeline_python.py`. Topic 8 references `pipelines/tests/test_gpu_fleet_pipeline.py`. Topic 9 references `pipelines/gpu_fleet_pipeline_sql.sql` and builds on pipeline concepts from Topics 6 and 7.
+**Dependencies:** Topic 6a is the hands-on lab with reference solutions in `pipelines/lab/`. Topic 6 references `pipelines/gpu_fleet_pipeline_sql.sql` and `pipelines/gpu_fleet_pipeline_python.py`. Topic 8 references `pipelines/tests/test_gpu_fleet_pipeline.py`. Topic 9 references `pipelines/gpu_fleet_pipeline_sql.sql` and builds on pipeline concepts from Topics 6/6a and 7.
 
-**Learning objectives:** Build and compare workflow vs. pipeline approaches; embed data quality; configure alerting; test pipeline logic; recover streaming pipelines with the Rewind API.
+**Learning objectives:** Build a pipeline hands-on from scratch; compare workflow vs. pipeline approaches; embed data quality; configure alerting; test pipeline logic; recover streaming pipelines with the Rewind API.
 
 ---
 
@@ -101,6 +102,12 @@ Additional data file: `data/gpu_health_events_detailed.jsonl` — 200 health eve
 | `pipelines/gpu_fleet_pipeline_sql.sql` | SQL medallion pipeline with expectations |
 | `pipelines/gpu_fleet_pipeline_python.py` | Python equivalent using `pyspark.pipelines` |
 | `pipelines/tests/test_gpu_fleet_pipeline.py` | pytest unit tests for the Python pipeline (Lakeflow Editor) |
+| `pipelines/lab/step2_bronze.sql` | Lab Step 2: bronze only (reference solution) |
+| `pipelines/lab/step3_silver.sql` | Lab Step 3: bronze + silver with WHERE filters |
+| `pipelines/lab/step4_expectations.sql` | Lab Step 4: bronze + silver with expectations |
+| `pipelines/lab/step5_enrichment.sql` | Lab Step 5: adds enrichment join |
+| `pipelines/lab/step6_complete.sql` | Lab Step 6: complete SQL pipeline with gold layer |
+| `pipelines/lab/step7_complete.py` | Lab Step 7: complete Python pipeline equivalent |
 
 ## Requirements
 
